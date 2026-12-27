@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ternary Lab | 3-Ganglia Double Pendulum FLIP-UP</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b111c;--panel:#131e2e;--line:#28394d;--text:#e4edf6;--muted:#9cb0c5;
+  --mint:#57dbc4;--gold:#f4c36c;--blue:#68abff;--rose:#ef8d91;--purple:#a78bfa;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#1c2342 0,#0b111c 58%);font:15px/1.5 system-ui,sans-serif;color:var(--text)}
+main{max-width:1340px;margin:auto;padding:22px 22px 50px}
+h1{font-size:clamp(24px,3.5vw,37px);line-height:1.12;margin:8px 0}
+h2{font-size:17px;margin:0 0 12px}
+p{margin:8px 0;color:var(--muted)}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--purple);text-transform:uppercase}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0}
+button,select,input{font:inherit;color:var(--text);background:#1b2b40;border:1px solid #40536b;border-radius:9px;padding:9px 12px;font-size:13.5px}
+button{cursor:pointer;transition:border-color .15s}
+button:hover{border-color:var(--mint)}
+button.primary{background:var(--mint);color:#08231f;border:0;font-weight:800;min-width:138px}
+button.biopsy-btn{background:linear-gradient(135deg,#6d28d9,#7c3aed);border-color:var(--purple);color:#fff;font-weight:700}
+.toolbar input{width:90px}
+.toolbar label{font-size:13px;color:var(--muted)}
+.status{margin-left:auto;font-size:13px;color:var(--mint)}
+
+.ganglia-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:12px 0}
+.g-card{background:linear-gradient(150deg,#182638,#111b29);border:1px solid var(--line);border-radius:14px;padding:13px 15px}
+.g-card.pump{border-top:3px solid var(--gold)}
+.g-card.bal{border-top:3px solid var(--mint)}
+.g-card.gate{border-top:3px solid var(--purple)}
+.g-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.g-vals{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.g-vals strong{font-size:26px;font-variant-numeric:tabular-nums}
+.g-sub{font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+
+.layout{display:grid;grid-template-columns:1.55fr 1fr;gap:13px;margin-top:12px}
+.panel{background:linear-gradient(150deg,#172536,#111b29);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mini{font-size:12px;color:var(--muted)}
+canvas{display:block;width:100%;border-radius:9px;background:#0d1623}
+.scene{aspect-ratio:1.65}
+.chart{height:205px}
+.net{aspect-ratio:1.35}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:100%;margin-right:5px}
+.wide{margin-top:13px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.facts strong{color:var(--text)}
+.flex{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:4px 9px;color:var(--muted)}
+.pill.pump{border-color:var(--gold);color:var(--gold);background:rgba(244,195,108,.12);font-weight:700}
+.pill.bal{border-color:var(--mint);color:var(--mint);background:rgba(87,219,196,.12);font-weight:700}
+
+.modal-backdrop{position:fixed;inset:0;background:rgba(5,9,17,.8);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:980px;max-height:90vh;overflow-y:auto;background:#101927;border:1px solid #354b67;border-radius:15px;padding:20px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;gap:10px}
+.modal-head h2{margin:0;font-size:19px}
+.b-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.b-box{background:#162334;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.b-box span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase}
+.b-box strong{display:block;font-size:19px;margin-top:2px}
+.verdict{background:linear-gradient(135deg,rgba(109,40,217,.16),rgba(87,219,196,.09));border:1px solid rgba(167,139,250,.4);border-radius:11px;padding:13px 15px}
+.verdict h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--purple)}
+.verdict ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:#e2edf8}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.pass{color:var(--mint);font-weight:700}
+.warn-c{color:var(--gold);font-weight:700}
+.fail{color:var(--rose);font-weight:700}
+@media(max-width:860px){
+  main{padding:15px}.layout,.ganglia-grid,.facts{grid-template-columns:1fr}.b-kpis{grid-template-columns:repeat(2,1fr)}.status{margin-left:0}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Hierarchical Ternary Neuroscience × 3 Ganglia with Dedicated Rewards</div>
+  <h1>Three specialized ganglia. Flip up from 180° &amp; lock upright.</h1>
+  <p>Instead of one overloaded brain fighting itself, <b>Ganglion 1 (PUMP)</b>, <b>Ganglion 2 (BALANCE)</b>, and <b>Ganglion 3 (GATE)</b> each evolve against their own dedicated reward—racing <b>Best / Good / Okay</b> against Regular Greedy at equal evaluations.</p>
+
+  <div class="toolbar">
+    <button id="start" class="primary">▶ Start race</button>
+    <button id="biopsyBtn" class="biopsy-btn">🔬 Biopsy Results</button>
+    <button id="reset">Reset seed</button>
+    <button id="random">New random seed</button>
+    <label>Seed <input id="seed" type="number" min="0" max="4294967295" value="11"></label>
+    <span id="status" class="status">Ready · 3 ganglia initialized</span>
+  </div>
+
+  <div class="ganglia-grid">
+    <div class="g-card pump">
+      <div class="g-head"><span style="color:var(--gold)">⚡ Ganglion 1: PUMP (10 cells)</span><span id="pEvals">0 evals</span></div>
+      <div class="g-vals">
+        <strong id="pScore" style="color:var(--gold)">—</strong>
+        <span class="mini" id="pSub">Greedy: —</span>
+      </div>
+      <div class="g-sub">Dedicated reward: swing from 180° to top gently without wall hit</div>
+    </div>
+
+    <div class="g-card bal">
+      <div class="g-head"><span style="color:var(--mint)">⚖️ Ganglion 2: BALANCE (12 cells)</span><span id="bEvals">0 evals</span></div>
+      <div class="g-vals">
+        <strong id="bScore" style="color:var(--mint)">—</strong>
+        <span class="mini" id="bSub">Greedy: —</span>
+      </div>
+      <div class="g-sub">Dedicated reward: catch tilted/moving poles &amp; hold 6s upright</div>
+    </div>
+
+    <div class="g-card gate">
+      <div class="g-head"><span style="color:var(--purple)">🔀 Ganglion 3: GATE &amp; FULL 10s (4 cells)</span><span id="gEvals">0 evals</span></div>
+      <div class="g-vals">
+        <strong id="gScore" style="color:var(--purple)">—</strong>
+        <span class="mini" id="gSub">Greedy: — | Held-out: —</span>
+      </div>
+      <div class="g-sub">Dedicated reward: end-to-end 10s Flip-Up + Upright Lock (PUMP → BALANCE)</div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <section class="panel">
+      <div class="topline">
+        <h2>Live 3-Ganglia Flip-Up Replay</h2>
+        <div class="flex">
+          <select id="which" aria-label="Brain to replay">
+            <option value="bgo">Best/Good/Okay 3-Ganglia</option>
+            <option value="greedy">Regular Greedy 3-Ganglia</option>
+          </select>
+          <select id="case" aria-label="Starting condition">
+            <option value="0">Train 1 (Down +2°)</option>
+            <option value="1">Train 2 (Down −2°)</option>
+            <option value="2">Train 3 (Asymmetric kick)</option>
+            <option value="3">Train 4 (Mirror kick)</option>
+            <option value="4">Held-out 1 (Unseen)</option>
+            <option value="5">Held-out 2 (Unseen)</option>
+            <option value="6">Held-out 3 (Unseen)</option>
+            <option value="7">Held-out 4 (Unseen)</option>
+          </select>
+          <select id="speed" aria-label="Replay speed">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value=".5">0.5×</option>
+          </select>
+          <button id="replay">Replay</button>
+        </div>
+      </div>
+      <canvas id="scene" class="scene" aria-label="Animated 360-degree double pendulum on a cart"></canvas>
+      <div class="topline" style="margin-top:8px">
+        <span id="replayinfo" class="mini">—</span>
+        <div class="flex">
+          <span id="activeGanglion" class="pill pump">⚡ PUMP</span>
+          <span id="force" class="pill">Force —</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Inside the 3 Ganglia (26 ternary neurons)</h2>
+      <canvas id="net" class="net" aria-label="3-Ganglia neural state diagram"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#f4c36c"></i>PUMP (10)</span>
+        <span><i class="dot" style="background:#57dbc4"></i>BALANCE (12)</span>
+        <span><i class="dot" style="background:#a78bfa"></i>GATE (4)</span>
+      </div>
+      <p class="mini">Watch <b>GATE</b> switch live motor authority from <b>PUMP</b> (golden) to <b>BALANCE</b> (mint) as the poles arrive near upright!</p>
+    </section>
+  </div>
+
+  <section class="panel wide">
+    <div class="topline">
+      <h2>Equal-compute learning curve across all 3 Ganglia</h2>
+      <span id="rate" class="mini">0 evals/sec</span>
+    </div>
+    <canvas id="chart" class="chart" aria-label="Learning curve"></canvas>
+    <div class="legend">
+      <span><i class="dot" style="background:#a78bfa"></i>BGO Full 10s Flip-Up (Train)</span>
+      <span><i class="dot" style="background:#57dbc4"></i>BGO Full 10s (Held-out)</span>
+      <span><i class="dot" style="background:#f4c36c"></i>BGO PUMP / BALANCE sub-scores</span>
+      <span><i class="dot" style="background:#ef8d91"></i>Regular Greedy Full 10s (Held-out)</span>
+    </div>
+  </section>
+
+  <section class="panel wide">
+    <h2>Why Dedicated Rewards per Ganglion Solve Interference</h2>
+    <div class="facts">
+      <div><strong>1. PUMP learns without catch penalty</strong><p>PUMP (10 cells) is scored solely on lifting from 180° into the top catch cone calmly—so it never forgets how to swing up while BALANCE learns how to balance.</p></div>
+      <div><strong>2. BALANCE trains from Epoch 0</strong><p>BALANCE (12 cells) doesn't wait around for PUMP! It immediately trains on tilted, moving catch-zone starts—ready to catch the moment PUMP arrives.</p></div>
+      <div><strong>3. GATE coordinates the handoff</strong><p>GATE (4 cells) is scored end-to-end on the full 10s trial, learning the exact angle &amp; angular-velocity window to hand motor control from PUMP to BALANCE.</p></div>
+    </div>
+  </section>
+</main>
+
+<!-- BIOPSY MODAL -->
+<div class="modal-backdrop" id="biopsyModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2>🔬 3-Ganglia Flip-Up Biopsy</h2>
+      <div class="flex">
+        <button id="copyBiopsy">📋 Copy Report (Markdown)</button>
+        <button id="closeBiopsy">✕ Close</button>
+      </div>
+    </div>
+    <div class="b-kpis" id="bKpis"></div>
+    <div class="verdict">
+      <h3>Lab Diagnosis &amp; Opinion</h3>
+      <ul id="bVerdict"></ul>
+    </div>
+    <div>
+      <div class="mini" style="text-transform:uppercase;font-weight:700;margin-bottom:6px">8-Condition End-to-End Flip-Up &amp; Handoff Matrix</div>
+      <table id="bCasesTable"></table>
+    </div>
+    <div>
+      <div class="mini" style="text-transform:uppercase;font-weight:700;margin-bottom:6px">Sub-Ganglion Specialization Audit</div>
+      <table id="bGangliaTable"></table>
+    </div>
+  </div>
+</div>
+
+<script id="engine">
+const DT=.01, SUB=4, FORCE=14, PI=Math.PI;
+const LIMIT_PUMP=150;
+const LIMIT_BAL=150;
+const LIMIT_FULL=250;
+
+const NP=10, INP=12, TOTP=NP+INP+1;
+const NB=12, INB=15, TOTB=NB+INB+1;
+const NG=4,  ING=9,  TOTG=NG+ING+1;
+
+const TRAIN_SWING=[
+  [PI+.04, PI-.03, 0, 0, 0, 0],
+  [PI-.04, PI+.03, 0, 0, 0, 0],
+  [PI+.12, PI+.08, .20, -.20, .25, 0],
+  [PI-.12, PI-.08, -.20, .20, -.25, 0]
+];
+const HOLD_SWING=[
+  [PI+.09, PI-.08, -.18, .22, -.18, .10],
+  [PI-.09, PI+.08, .18, -.22, .18, -.10],
+  [PI, PI, .35, -.35, .40, 0],
+  [PI, PI, -.35, .35, -.40, 0]
+];
+
+const CATCH_CASES=[
+  [.06, -.04, -.35, .25, 0, 0],
+  [-.06, .04, .35, -.25, 0, 0],
+  [.14, .06, -.55, -.30, .20, .15],
+  [-.14, -.06, .55, .30, -.20, -.15],
+  [.18, -.12, -.85, .55, -.25, -.20],
+  [-.18, .12, .85, -.55, .25, .20]
+];
+
+function wrap(a){a=(a+PI)%(2*PI);if(a<0)a+=2*PI;return a-PI;}
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};}
+const int=(r,n)=>Math.floor(r()*n), sign=x=>x>0?1:x<0?-1:0;
+function quant(x,d){return x>d?1:x<-d?-1:0;}
+
+function makeSource(r,i,s,nNeurons,nInputs,nVotes){
+  let base=i-i%3, v;
+  do{
+    v=i>=nNeurons*3?int(r,nNeurons):(r()<.68?nNeurons+int(r,nInputs+1):int(r,nNeurons));
+  }while((i<nNeurons*3&&((i%3>0&&s[base]===v)||(i%3>1&&s[base+1]===v)))||
+         (i>=nNeurons*3&&Array.from({length:i-nNeurons*3},(_,z)=>s[nNeurons*3+z]).includes(v)));
+  return v;
+}
+function makeBrain(r,nNeurons,nInputs,nVotes){
+  let s=new Int16Array(nNeurons*3+nVotes), w=new Int8Array(s.length);
+  for(let i=0;i<s.length;i++){s[i]=makeSource(r,i,s,nNeurons,nInputs,nVotes);w[i]=int(r,3)-1;}
+  return {s,w,nNeurons,nInputs,nVotes};
+}
+function cloneBrain(b){return {s:b.s.slice(),w:b.w.slice(),nNeurons:b.nNeurons,nInputs:b.nInputs,nVotes:b.nVotes};}
+function brainDiff(a,b){let d=0;for(let i=0;i<a.w.length;i++)if(a.w[i]!==b.w[i]||a.s[i]!==b.s[i])d++;return d;}
+function mutateBrain(b,r,wide){
+  let s=b.s.slice(),w=b.w.slice(), N=b.nNeurons, IN=b.nInputs, NV=b.nVotes;
+  let k=r()<.62?1:r()<.85?2+int(r,3):4+int(r,wide);
+  for(let j=0;j<k;j++){
+    let i=int(r,s.length);
+    if(r()<.48){
+      let base=i-i%3, v;
+      do{
+        v=i>=N*3?int(r,N):(r()<.68?N+int(r,IN+1):int(r,N));
+      }while(v===s[i]||(i<N*3&&[0,1,2].some(z=>base+z!==i&&s[base+z]===v))||(i>=N*3&&Array.from({length:NV},(_,z)=>N*3+z!==i&&s[N*3+z]===v).some(Boolean)));
+      s[i]=v;
+    }else w[i]=(w[i]+1+int(r,2)+1)%3-1;
+  }
+  return {s,w,nNeurons:N,nInputs:IN,nVotes:NV};
+}
+
+function state(c){return new Float64Array([c[4],c[5],c[0],c[2],c[1],c[3]]);}
+function physics(p,f){
+  let x=p[0],v=p[1],t=p[2],u=p[3],q=p[4],z=p[5],d=t-q,sa=Math.sin(t),sb=Math.sin(q),sd=Math.sin(d);
+  let A=1.2,B=.14*Math.cos(t),C=.05*Math.cos(q),D=.098,E=.035*Math.cos(d),G=.025;
+  let R=f-.08*v+.14*sa*u*u+.05*sb*z*z,S=1.3734*sa-.035*sd*z*z-.003*u,T=.4905*sb+.035*sd*u*u-.002*z;
+  let dd=D-B*B/A,ee=E-B*C/A,gg=G-C*C/A,ss=S-B*R/A,tt=T-C*R/A,det=dd*gg-ee*ee;
+  let du=(ss*gg-tt*ee)/det,dz=(tt*dd-ss*ee)/det,dv=(R-B*du-C*dz)/A;
+  p[1]=v+dv*DT;p[3]=u+du*DT;p[5]=z+dz*DT;p[0]=x+p[1]*DT;p[2]=t+p[3]*DT;p[4]=q+p[5]*DT;
+}
+
+function runTicks(g,a,b){
+  let N=g.nNeurons, s=g.s, w=g.w;
+  for(let tick=0;tick<2;tick++){
+    for(let i=0,j=0;i<N;i++,j+=3) b[i]=sign(a[s[j]]*w[j]+a[s[j+1]]*w[j+1]+a[s[j+2]]*w[j+2]);
+    a.set(b,0);
+  }
+  let sum=0, base=N*3;
+  for(let k=0;k<g.nVotes;k++) sum+=a[s[base+k]]*w[base+k];
+  return sum;
+}
+
+function controlPump(g,p,a,b){
+  let x=p[0],v=p[1],t=p[2],u=p[3],q=p[4],z=p[5];
+  a[NP+0]=quant(x,.35); a[NP+1]=quant(x,1.35);
+  a[NP+2]=quant(v,.30); a[NP+3]=quant(v,1.20);
+  a[NP+4]=quant(Math.sin(t),.18); a[NP+5]=quant(Math.cos(t),.18);
+  a[NP+6]=quant(Math.sin(q),.18); a[NP+7]=quant(Math.cos(q),.18);
+  a[NP+8]=quant(Math.sin(t-q),.22); a[NP+9]=quant(Math.cos(t-q),.22);
+  a[NP+10]=quant(u,1.5); a[NP+11]=quant(z,1.8);
+  a[TOTP-1]=1;
+  return runTicks(g,a,b)*FORCE/g.nVotes;
+}
+
+function controlBalance(g,p,a,b){
+  let x=p[0],v=p[1],t=wrap(p[2]),u=p[3],q=wrap(p[4]),z=p[5], dq=wrap(p[4]-p[2]);
+  a[NB+0]=quant(x,.08); a[NB+1]=quant(v,.08);
+  a[NB+2]=quant(t,.007); a[NB+3]=quant(u,.025);
+  a[NB+4]=quant(q,.007); a[NB+5]=quant(z,.025);
+  a[NB+6]=quant(dq,.012); a[NB+7]=quant(z-u,.05);
+  a[NB+8]=quant(x,.65); a[NB+9]=quant(v,.65);
+  a[NB+10]=quant(t,.085); a[NB+11]=quant(u,.35);
+  a[NB+12]=quant(q,.085); a[NB+13]=quant(z,.35);
+  a[NB+14]=quant(dq,.11); a[TOTB-1]=1;
+  return runTicks(g,a,b)*FORCE/g.nVotes;
+}
+
+function controlGate(g,p,a,b){
+  let wt=Math.abs(wrap(p[2])), wq=Math.abs(wrap(p[4])), au=Math.abs(p[3]), az=Math.abs(p[5]);
+  a[NG+0]=wt<0.16?1:-1; a[NG+1]=wt<0.32?1:-1; a[NG+2]=wt<0.55?1:-1;
+  a[NG+3]=wq<0.16?1:-1; a[NG+4]=wq<0.32?1:-1; a[NG+5]=wq<0.55?1:-1;
+  a[NG+6]=au<1.8?1:-1;  a[NG+7]=az<2.2?1:-1;  a[NG+8]=Math.abs(p[0])<1.4?1:-1;
+  a[TOTG-1]=1;
+  return runTicks(g,a,b)>0;
+}
+
+function evalPump(gPump){
+  let total=0, minS=100, peakBest=0;
+  for(let c of TRAIN_SWING){
+    let p=state(c), a=new Int8Array(TOTP), b=new Int8Array(NP);
+    let maxH=0, bestCatch=0, upperSteps=0, wall=false;
+    for(let i=0;i<LIMIT_PUMP;i++){
+      let f=controlPump(gPump,p,a,b);
+      for(let j=0;j<SUB;j++){physics(p,f);if(Math.abs(p[0])>2.4){wall=true;break;}}
+      if(wall) break;
+      let h=0.52*0.5*(1+Math.cos(p[2]))+0.48*0.5*(1+Math.cos(p[4]));
+      if(h>maxH) maxH=h;
+      let wt=Math.abs(wrap(p[2])), wq=Math.abs(wrap(p[4]));
+      if(wt<0.7 && wq<0.7) upperSteps++;
+      if(wt<0.42 && wq<0.42){
+        let calm=Math.exp(-0.18*(p[3]*p[3]+p[5]*p[5]))*(1-0.25*Math.abs(p[0])/2.4);
+        if(calm>bestCatch) bestCatch=calm;
+      }
+    }
+    if(maxH>peakBest) peakBest=maxH;
+    let s=(wall?0.6:1.0)*(42*maxH + 18*(upperSteps/LIMIT_PUMP) + 40*bestCatch);
+    total+=s; if(s<minS) minS=s;
+  }
+  return {score:0.8*total/TRAIN_SWING.length+0.2*minS, peakBest};
+}
+
+function evalBalance(gBal){
+  let total=0, minS=100, done=0;
+  for(let c of CATCH_CASES){
+    let p=state(c), a=new Int8Array(TOTB), b=new Int8Array(NB);
+    let i=0, sum=0;
+    for(;i<LIMIT_BAL;i++){
+      let f=controlBalance(gBal,p,a,b), fail=false;
+      for(let j=0;j<SUB;j++){
+        physics(p,f);
+        if(Math.abs(p[0])>2.4||Math.abs(wrap(p[2]))>0.44||Math.abs(wrap(p[4]))>0.44){fail=true;break;}
+      }
+      if(fail) break;
+      sum+=1-0.25*Math.abs(p[0])/2.4-0.3*(Math.abs(wrap(p[2]))+Math.abs(wrap(p[4])))/0.88;
+    }
+    let sc=100*(0.8*i+0.2*sum)/LIMIT_BAL;
+    total+=sc; if(sc<minS) minS=sc; if(i===LIMIT_BAL) done++;
+  }
+  return {score:0.8*total/CATCH_CASES.length+0.2*minS, done};
+}
+
+function episodeFull(gPump,gBal,gGate,c,limit=LIMIT_FULL,record=false){
+  let p=state(c);
+  let aP=new Int8Array(TOTP), bP=new Int8Array(NP);
+  let aB=new Int8Array(TOTB), bB=new Int8Array(NB);
+  let aG=new Int8Array(TOTG), bG=new Int8Array(NG);
+  let frames=record?[]:null, energySum=0, maxStreak=0, streak=0, peakH=0, handoffs=0, prevMode=false, steps=0;
+
+  for(;steps<limit;steps++){
+    let useBal=controlGate(gGate,p,aG,bG);
+    if(useBal!==prevMode){handoffs++;prevMode=useBal;}
+    let f=useBal?controlBalance(gBal,p,aB,bB):controlPump(gPump,p,aP,bP);
+
+    let wall=false;
+    for(let j=0;j<SUB;j++){physics(p,f);if(Math.abs(p[0])>2.4){wall=true;break;}}
+
+    let wt=Math.abs(wrap(p[2])), wq=Math.abs(wrap(p[4]));
+    let h=0.52*0.5*(1+Math.cos(p[2]))+0.48*0.5*(1+Math.cos(p[4]));
+    if(h>peakH) peakH=h;
+    let locked=(wt<0.32 && wq<0.32 && !wall);
+    if(locked){streak++;if(streak>maxStreak)maxStreak=streak;}else streak=0;
+
+    if(record) frames.push({p:[...p],f,useBal,locked,aP:aP.slice(0,NP),aB:aB.slice(0,NB),aG:aG.slice(0,NG)});
+    if(wall) break;
+
+    let topProx=Math.max(0,Math.cos(p[2]))*Math.max(0,Math.cos(p[4]));
+    let brake=topProx*Math.exp(-0.10*(p[3]*p[3]+p[5]*p[5]));
+    energySum += (0.40*h + 0.60*brake)*(1-0.14*(p[0]/2.4)*(p[0]/2.4));
+  }
+
+  let score=Math.min(100, 0.55*(100*energySum/limit) + 0.45*(100*maxStreak/limit));
+  return {steps,score,peakH,maxStreak,handoffs,frames};
+}
+
+function evalFull(gPump,gBal,gGate,cases){
+  let total=0,minS=100,bestLock=0,lockedCases=0;
+  for(let c of cases){
+    let e=episodeFull(gPump,gBal,gGate,c);
+    total+=e.score; if(e.score<minS)minS=e.score;
+    if(e.maxStreak>bestLock) bestLock=e.maxStreak;
+    if(e.maxStreak>=25) lockedCases++;
+  }
+  return {score:0.8*total/cases.length+0.2*minS, bestLockSec:bestLock*SUB*DT, lockedCases};
+}
+
+function initPool(seed,nNeurons,nInputs,nVotes,evalFn,isBGO,lanes=10){
+  let r=rng(seed);
+  let pop=Array.from({length:lanes},()=>{
+    let g=makeBrain(r,nNeurons,nInputs,nVotes), e=evalFn(g);
+    return isBGO?{best:{g:cloneBrain(g),e},good:null,okay:null,g:cloneBrain(g),e,trials:1,slotWins:[0,0,0]}
+                :{g,e,trials:1};
+  });
+  let bestP=pop.reduce((a,b)=>a.e.score>=b.e.score?a:b);
+  return {r,pop,evalFn,isBGO,round:0,evals:lanes,best:{g:cloneBrain(bestP.g),e:bestP.e,origin:'init'}};
+}
+
+function stepPool(s,n){
+  const slots=['Best','Good','Okay'];
+  for(let k=0;k<n;k++){
+    let idx;
+    if(s.isBGO && s.r()<0.72){
+      let maxS=Math.max(...s.pop.map(p=>p.e.score));
+      let w=s.pop.map(p=>Math.exp((p.e.score-maxS)/10)), sw=w.reduce((a,b)=>a+b,0), u=s.r()*sw, acc=0;
+      idx=s.pop.length-1; for(let i=0;i<s.pop.length;i++){acc+=w[i];if(u<=acc){idx=i;break;}}
+    }else{
+      idx=s.round%s.pop.length;
+    }
+
+    let p=s.pop[idx];
+    if(s.isBGO){
+      let roll=s.r(), slot=0, src=p.best;
+      if(roll>0.85&&p.okay){src=p.okay;slot=2;}
+      else if(roll>0.60&&p.good){src=p.good;slot=1;}
+      let g=mutateBrain(src.g,s.r,slot===0?(2+Math.floor(idx/2)):(4+idx)), e=s.evalFn(g);
+      s.evals++; p.trials++;
+      if(e.score>p.best.e.score+1e-10){
+        p.okay=p.good; p.good=p.best; p.best={g:cloneBrain(g),e}; p.g=p.best.g; p.e=e; p.slotWins[slot]++;
+        if(e.score>s.best.e.score) s.best={g:cloneBrain(g),e,origin:slots[slot]};
+      }else if((!p.good||e.score>p.good.e.score+1e-10)&&brainDiff(g,p.best.g)>=2){
+        p.okay=p.good; p.good={g:cloneBrain(g),e};
+      }else if((!p.okay||e.score>p.okay.e.score+1e-10||(s.r()<0.15&&e.score>p.best.e.score-12))&&brainDiff(g,p.best.g)>=2&&(!p.good||brainDiff(g,p.good.g)>=2)){
+        p.okay={g:cloneBrain(g),e};
+      }
+    }else{
+      let g=mutateBrain(p.g,s.r,2+idx*2), e=s.evalFn(g);
+      s.evals++; p.trials++;
+      if(e.score>p.e.score+1e-10){
+        p.g=g; p.e=e;
+        if(e.score>s.best.e.score) s.best={g:cloneBrain(g),e,origin:'greedy'};
+      }
+    }
+    s.round++;
+  }
+}
+</script>
+
+<script>
+const $=id=>document.getElementById(id), fmt=x=>x.toFixed(1), palette={mint:'#57dbc4',gold:'#f4c36c',blue:'#68abff',rose:'#ef8d91',purple:'#a78bfa',muted:'#647b94'};
+let worker=null,session=0,snapshot=null,running=false,history=[],active=null,lastFrame=-1,startTime=0,lastRateT=0,lastRateN=0,rate=0,lastBiopsyMd='';
+
+const workerProgram=`
+let bgo=null, gr=null, go=false, timer=null, last=0;
+function makeTeam(seed,isBGO){
+  let t={
+    pump:null, bal:null, gate:null,
+    bestFull:null,
+    evalGate:(gG)=>evalFull(t.pump.best.g, t.bal.best.g, gG, TRAIN_SWING)
+  };
+  t.pump=initPool(seed+1, NP, INP, 4, evalPump, isBGO, 10);
+  t.bal=initPool(seed+2, NB, INB, 4, evalBalance, isBGO, 10);
+  t.gate=initPool(seed+3, NG, ING, 2, t.evalGate, isBGO, 8);
+  t.bestFull={pump:cloneBrain(t.pump.best.g), bal:cloneBrain(t.bal.best.g), gate:cloneBrain(t.gate.best.g), e:t.gate.best.e};
+  return t;
+}
+function stepTeam(t){
+  stepPool(t.pump, 6);
+  stepPool(t.bal, 6);
+  stepPool(t.gate, 4);
+  let curE=evalFull(t.pump.best.g, t.bal.best.g, t.gate.best.g, TRAIN_SWING);
+  if(curE.score>t.bestFull.e.score){
+    t.bestFull={pump:cloneBrain(t.pump.best.g), bal:cloneBrain(t.bal.best.g), gate:cloneBrain(t.gate.best.g), e:curE};
+  }
+}
+function send(){
+  let bgoHold=evalFull(bgo.bestFull.pump, bgo.bestFull.bal, bgo.bestFull.gate, HOLD_SWING);
+  let grHold=evalFull(gr.bestFull.pump, gr.bestFull.bal, gr.bestFull.gate, HOLD_SWING);
+  postMessage({
+    type:'state',
+    bgo:{
+      pEvals:bgo.pump.evals, bEvals:bgo.bal.evals, gEvals:bgo.gate.evals,
+      totalEvals:bgo.pump.evals+bgo.bal.evals+bgo.gate.evals,
+      pScore:bgo.pump.best.e.score, pPeak:bgo.pump.best.e.peakBest,
+      bScore:bgo.bal.best.e.score, bDone:bgo.bal.best.e.done,
+      pWins:bgo.pump.pop.reduce((a,p)=>[a[0]+p.slotWins[0],a[1]+p.slotWins[1],a[2]+p.slotWins[2]],[0,0,0]),
+      bWins:bgo.bal.pop.reduce((a,p)=>[a[0]+p.slotWins[0],a[1]+p.slotWins[1],a[2]+p.slotWins[2]],[0,0,0]),
+      bestFull:bgo.bestFull, hold:bgoHold
+    },
+    gr:{
+      pEvals:gr.pump.evals, bEvals:gr.bal.evals, gEvals:gr.gate.evals,
+      totalEvals:gr.pump.evals+gr.bal.evals+gr.gate.evals,
+      pScore:gr.pump.best.e.score, pPeak:gr.pump.best.e.peakBest,
+      bScore:gr.bal.best.e.score, bDone:gr.bal.best.e.done,
+      bestFull:gr.bestFull, hold:grHold
+    }
+  });
+}
+function pump(){
+  timer=null; if(!go) return;
+  let end=performance.now()+28;
+  do{ stepTeam(bgo); stepTeam(gr); }while(performance.now()<end);
+  if(performance.now()-last>240){send();last=performance.now();}
+  timer=setTimeout(pump,0);
+}
+onmessage=e=>{
+  if(e.data.type==='init'){
+    go=false; if(timer!==null)clearTimeout(timer);
+    bgo=makeTeam(e.data.seed, true);
+    gr=makeTeam(e.data.seed, false);
+    send();
+  }else if(e.data.type==='run'&&!go){go=true;pump();}
+  else if(e.data.type==='pause'){go=false;if(timer!==null)clearTimeout(timer);timer=null;send();}
+};`;
+
+function create(){
+  if(worker) worker.terminate();
+  const id=++session; running=false; history=[]; snapshot=null; active=null;
+  lastRateN=0; lastRateT=performance.now(); rate=0;
+  $('start').textContent='▶ Start race';
+  $('status').textContent='Initializing 3 specialized ganglia…';
+  let seed=Math.max(0,Math.min(4294967295,Math.trunc(Number($('seed').value)||0)));
+  $('seed').value=seed;
+
+  const url=URL.createObjectURL(new Blob([$('engine').textContent,workerProgram],{type:'text/javascript'}));
+  worker=new Worker(url); URL.revokeObjectURL(url);
+  worker.onmessage=e=>{
+    if(id!==session||e.data.type!=='state') return;
+    const d=e.data; snapshot=d;
+    let now=performance.now();
+    if(now-lastRateT>500){
+      rate=(d.bgo.totalEvals-lastRateN)/((now-lastRateT)/1000);
+      lastRateT=now; lastRateN=d.bgo.totalEvals;
+    }
+    if(!history.length||history.at(-1).x!==d.bgo.totalEvals){
+      history.push({
+        x:d.bgo.totalEvals,
+        bgoFull:d.bgo.bestFull.e.score, bgoHold:d.bgo.hold.score,
+        pSub:d.bgo.pScore, bSub:d.bgo.bScore,
+        grHold:d.gr.hold.score
+      });
+      if(history.length>2500) history=history.filter((_,i)=>i%2===0);
+    }
+    update();
+    if(!active) loadReplay();
+  };
+  worker.postMessage({type:'init',seed});
+}
+
+function update(){
+  const d=snapshot, b=d.bgo, g=d.gr;
+  $('pEvals').textContent=b.pEvals.toLocaleString()+' evals';
+  $('pScore').textContent=fmt(b.pScore);
+  $('pSub').textContent=`Greedy: ${fmt(g.pScore)} | Peak ${Math.round(b.pPeak*100)}%`;
+
+  $('bEvals').textContent=b.bEvals.toLocaleString()+' evals';
+  $('bScore').textContent=fmt(b.bScore);
+  $('bSub').textContent=`Greedy: ${fmt(g.bScore)} (${b.bDone}/6 vs ${g.bDone}/6)`;
+
+  $('gEvals').textContent=b.gEvals.toLocaleString()+' evals';
+  $('gScore').textContent=fmt(b.bestFull.e.score);
+  $('gSub').textContent=`Held-out: ${fmt(b.hold.score)} (Greedy: ${fmt(g.hold.score)})`;
+
+  $('rate').textContent=(running?Math.round(rate).toLocaleString():0)+' ganglion evals/sec per engine';
+  $('status').textContent=running?`● Co-evolving 3 ganglia (${b.totalEvals.toLocaleString()} evals)`:'Paused · ready for replay/biopsy';
+  drawChart();
+}
+
+function loadReplay(){
+  if(!snapshot) return;
+  const team=$('which').value==='greedy'?snapshot.gr:snapshot.bgo;
+  const label=$('which').value==='greedy'?'Greedy 3-Ganglia':'Best/Good/Okay 3-Ganglia';
+  const k=Number($('case').value), c=k<TRAIN_SWING.length?TRAIN_SWING[k]:HOLD_SWING[k-TRAIN_SWING.length];
+  const bf=team.bestFull;
+  active={team,label,k,record:episodeFull(bf.pump,bf.bal,bf.gate,c,LIMIT_FULL,true)};
+  startTime=performance.now(); lastFrame=-1;
+}
+
+$('start').onclick=()=>{
+  if(!worker||!snapshot) return;
+  running=!running;
+  worker.postMessage({type:running?'run':'pause'});
+  $('start').textContent=running?'Ⅱ Pause race':'▶ Resume race';
+};
+$('reset').onclick=()=>{if(!running||confirm('Reset this 3-ganglia race?'))create();};
+$('random').onclick=()=>{if(running&&!confirm('Discard current race and pick new seed?'))return;$('seed').value=crypto.getRandomValues(new Uint32Array(1))[0];create();};
+$('replay').onclick=loadReplay;
+$('case').onchange=loadReplay;
+$('which').onchange=loadReplay;
+
+// =========================================================
+// Biopsy (Fixed ID: bGangliaTable!)
+// =========================================================
+$('biopsyBtn').onclick=()=>{
+  if(!snapshot) return;
+  const b=snapshot.bgo, g=snapshot.gr;
+  const all=[...TRAIN_SWING,...HOLD_SWING];
+  const bCases=all.map((c,i)=>({kind:i<4?'Train':'Held-out',...episodeFull(b.bestFull.pump,b.bestFull.bal,b.bestFull.gate,c)}));
+  const gCases=all.map((c,i)=>({kind:i<4?'Train':'Held-out',...episodeFull(g.bestFull.pump,g.bestFull.bal,g.bestFull.gate,c)}));
+  const bLock=Math.max(...bCases.map(c=>c.maxStreak*SUB*DT));
+  const gLock=Math.max(...gCases.map(c=>c.maxStreak*SUB*DT));
+
+  $('bKpis').innerHTML=`
+    <div class="b-box"><span>BGO Full 10s (Train/Held)</span><strong style="color:var(--mint)">${fmt(b.bestFull.e.score)} / ${fmt(b.hold.score)}</strong></div>
+    <div class="b-box"><span>Greedy Full 10s (Train/Held)</span><strong style="color:var(--blue)">${fmt(g.bestFull.e.score)} / ${fmt(g.hold.score)}</strong></div>
+    <div class="b-box"><span>Max Upright Lock</span><strong style="color:var(--gold)">${bLock.toFixed(2)}s vs ${gLock.toFixed(2)}s</strong></div>
+    <div class="b-box"><span>PUMP / BALANCE Scores</span><strong style="color:var(--purple)">${fmt(b.pScore)} / ${fmt(b.bScore)}</strong></div>
+  `;
+
+  const opinions=[];
+  if(b.bestFull.e.score>g.bestFull.e.score+3 || bLock>gLock+0.5){
+    opinions.push(`<b>Best/Good/Okay 3-Ganglia Outperformed Regular 3-Ganglia (${b.totalEvals.toLocaleString()} evals):</b> Full 10s train score <b>${fmt(b.bestFull.e.score)}</b> (max upright lock <b>${bLock.toFixed(2)}s</b>) vs. Greedy’s <b>${fmt(g.bestFull.e.score)}</b> (${gLock.toFixed(2)}s).`);
+  }else if(g.bestFull.e.score>b.bestFull.e.score+3){
+    opinions.push(`<b>Greedy 3-Ganglia Edged Ahead on Full 10s:</b> Train <b>${fmt(g.bestFull.e.score)}</b> (${gLock.toFixed(2)}s lock) vs. BGO’s <b>${fmt(b.bestFull.e.score)}</b> (${bLock.toFixed(2)}s).`);
+  }else{
+    opinions.push(`<b>Close 3-Ganglia Race:</b> BGO (Train ${fmt(b.bestFull.e.score)}, Held ${fmt(b.hold.score)}, ${bLock.toFixed(2)}s lock) vs. Greedy (Train ${fmt(g.bestFull.e.score)}, Held ${fmt(g.hold.score)}, ${gLock.toFixed(2)}s lock).`);
+  }
+
+  opinions.push(`<b>Sub-Ganglion Specialization:</b> PUMP dedicated score = <b>${fmt(b.pScore)}</b> (peak ${Math.round(b.pPeak*100)}% upright); BALANCE dedicated score = <b>${fmt(b.bScore)}</b> (${b.bDone}/6 catch cases held for 6s).`);
+  if(bLock>=2.0){
+    opinions.push(`<b>Handoff Breakthrough!</b> GATE successfully handed control from PUMP → BALANCE and caught the double pendulum upright for <b>${bLock.toFixed(2)}s</b>!`);
+  }else if(b.bScore>50 && bLock<1.0){
+    opinions.push(`<b>Diagnosis — Handoff Mismatch:</b> BALANCE can catch (${fmt(b.bScore)}, ${b.bDone}/6) and PUMP reaches the top (${Math.round(b.pPeak*100)}%), so GATE needs more handoff trials or PUMP needs calmer top arrival.`);
+  }
+  if(b.pWins && b.bWins){
+    opinions.push(`<b>BGO Shelf Stepping-Stones:</b> PUMP breakthroughs (Best=${b.pWins[0]}, Good=${b.pWins[1]}, Okay=${b.pWins[2]}); BALANCE breakthroughs (Best=${b.bWins[0]}, Good=${b.bWins[1]}, Okay=${b.bWins[2]}).`);
+  }
+
+  $('bVerdict').innerHTML=opinions.map(o=>`<li>${o}</li>`).join('');
+
+  let cHtml=`<thead><tr><th>Condition</th><th>Type</th><th>BGO 3-Ganglia</th><th>Greedy 3-Ganglia</th></tr></thead><tbody>`;
+  for(let i=0;i<8;i++){
+    const mc=bCases[i], gc=gCases[i];
+    const mLock=(mc.maxStreak*SUB*DT).toFixed(2)+'s', gLockS=(gc.maxStreak*SUB*DT).toFixed(2)+'s';
+    const cls=m=>m.maxStreak>=25?'pass':(m.peakH>0.85?'warn-c':'fail');
+    cHtml+=`<tr><td>${i<4?'Train #'+(i+1):'<b>Held-Out #'+(i-3)+'</b>'}</td><td>${mc.kind}</td><td class="${cls(mc)}">${Math.round(mc.peakH*100)}% peak · <b>${mLock}</b> lock (${mc.handoffs} sw)</td><td class="${cls(gc)}">${Math.round(gc.peakH*100)}% peak · <b>${gLockS}</b> lock (${gc.handoffs} sw)</td></tr>`;
+  }
+  cHtml+='</tbody>';
+  $('bCasesTable').innerHTML=cHtml;
+
+  $('bGangliaTable').innerHTML=`<thead><tr><th>Ganglion</th><th>Dedicated Task</th><th>BGO Score</th><th>Greedy Score</th></tr></thead><tbody>
+    <tr><td>⚡ PUMP (10 cells)</td><td>Swing from 180° &amp; calm arrival</td><td><b>${fmt(b.pScore)}</b> (peak ${Math.round(b.pPeak*100)}%)</td><td><b>${fmt(g.pScore)}</b> (peak ${Math.round(g.pPeak*100)}%)</td></tr>
+    <tr><td>⚖️ BALANCE (12 cells)</td><td>Catch tilted/moving poles (6s)</td><td><b>${fmt(b.bScore)}</b> (${b.bDone}/6 full)</td><td><b>${fmt(g.bScore)}</b> (${g.bDone}/6 full)</td></tr>
+    <tr><td>🔀 GATE + FULL (4 cells)</td><td>End-to-end 10s Flip-Up + Hold</td><td><b>${fmt(b.bestFull.e.score)}</b> / Held <b>${fmt(b.hold.score)}</b></td><td><b>${fmt(g.bestFull.e.score)}</b> / Held <b>${fmt(g.hold.score)}</b></td></tr>
+  </tbody>`;
+
+  const strip=s=>s.replace(/<[^>]+>/g,'');
+  lastBiopsyMd=[
+    `### 🔬 3-Ganglia Flip-Up Biopsy (Seed ${$('seed').value}, ${b.totalEvals.toLocaleString()} evals)`,
+    `- **PUMP:** BGO=${fmt(b.pScore)} (peak ${Math.round(b.pPeak*100)}%) vs Greedy=${fmt(g.pScore)}`,
+    `- **BALANCE:** BGO=${fmt(b.bScore)} (${b.bDone}/6) vs Greedy=${fmt(g.bScore)} (${g.bDone}/6)`,
+    `- **Full 10s Flip-Up:** BGO Train=${fmt(b.bestFull.e.score)}, Held=${fmt(b.hold.score)}, Max Lock=${bLock.toFixed(2)}s | Greedy Train=${fmt(g.bestFull.e.score)}, Held=${fmt(g.hold.score)}, Max Lock=${gLock.toFixed(2)}s`,
+    ...opinions.map(o=>`- ${strip(o)}`)
+  ].join('\n');
+
+  $('biopsyModal').classList.add('open');
+};
+
+$('closeBiopsy').onclick=()=>$('biopsyModal').classList.remove('open');
+$('biopsyModal').onclick=e=>{if(e.target.id==='biopsyModal')$('biopsyModal').classList.remove('open');};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('biopsyModal').classList.remove('open');});
+$('copyBiopsy').onclick=()=>{
+  navigator.clipboard?.writeText(lastBiopsyMd);
+  $('copyBiopsy').textContent='✓ Copied!';
+  setTimeout(()=>{$('copyBiopsy').textContent='📋 Copy Report (Markdown)';},1200);
+};
+
+// =========================================================
+// Canvas Drawing
+// =========================================================
+function canvas(id){let el=$(id),r=el.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height),d=Math.min(devicePixelRatio||1,2);if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d);}let c=el.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return [c,w,h];}
+function line(c,x,y,a,b,color,width=1,dash=[]){c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke();c.setLineDash([]);}
+function circle(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}
+function txt(c,t,x,y,color='#9cb0c5',size=12,align='left'){c.fillStyle=color;c.font=`${size}px system-ui`;c.textAlign=align;c.fillText(t,x,y);}
+
+function drawScene(fr,t,end,wallHit){
+  let p=fr.p, f=fr.f, locked=fr.locked;
+  let [c,w,h]=canvas('scene'), scale=Math.min(w/5.8,h/2.85), base=h*0.52, cx=w/2+p[0]*scale;
+  let ax=cx+0.7*scale*Math.sin(p[2]), ay=base-0.7*scale*Math.cos(p[2]);
+  let bx=ax+0.5*scale*Math.sin(p[4]), by=ay-0.5*scale*Math.cos(p[4]);
+  for(let i=-2;i<=2;i++){let x=w/2+i*scale;line(c,x,16,x,h-18,'#1b2a3c',1,[3,6]);txt(c,i+'m',x,h-6,'#60768e',10,'center');}
+  line(c,w/2-2.4*scale,base,w/2+2.4*scale,base,'#58708a',3);
+  for(let side of [-1,1]) line(c,w/2+side*2.4*scale,base-16,w/2+side*2.4*scale,base+16,palette.rose,3);
+  line(c,cx,base,cx,base-1.25*scale,locked?'rgba(87,219,196,0.6)':(fr.useBal?'rgba(87,219,196,0.28)':'#354b62'),1,[5,5]);
+  line(c,cx,base,ax,ay,fr.useBal?palette.mint:palette.gold,7);
+  line(c,ax,ay,bx,by,palette.gold,5.5);
+  circle(c,ax,ay,8,fr.useBal?palette.mint:palette.gold);
+  circle(c,bx,by,9,palette.gold);
+  c.fillStyle='#467bb4';c.beginPath();c.roundRect(cx-22,base-12,44,24,6);c.fill();
+  circle(c,cx,base,4.5,'#e4edf6');
+  if(f){let dest=cx+f*3.0;line(c,cx,base,dest,base,'#f4c36c',3);line(c,dest,base,dest-Math.sign(f)*7,base-5,'#f4c36c',2);line(c,dest,base,dest-Math.sign(f)*7,base+5,'#f4c36c',2);}
+  txt(c,`θ₁ ${(wrap(p[2])*180/PI).toFixed(0)}°`,12,21,palette.mint);
+  txt(c,`θ₂ ${(wrap(p[4])*180/PI).toFixed(0)}°`,12,39,palette.gold);
+  if(locked) txt(c,'★ UPRIGHT LOCKED',w/2,22,palette.mint,13,'center');
+  txt(c,t.toFixed(2)+' / 10.00 s',w-12,21,'#e4edf6',13,'right');
+  if(end&&wallHit){c.fillStyle='#0b111cdd';c.fillRect(0,h*.42,w,42);txt(c,'HIT TRACK WALL (±2.4 m)',w/2,h*.42+26,palette.rose,14,'center');}
+}
+
+function drawGangliaNet(fr){
+  let [c,w,h]=canvas('net');
+  const drawGroup=(title,x0,y0,gw,gh,acts,cols,color,activeBorder)=>{
+    c.strokeStyle=activeBorder?color:'#26384d'; c.lineWidth=activeBorder?2:1;
+    c.strokeRect(x0,y0,gw,gh);
+    txt(c,title,x0+8,y0+15,color,11,'left');
+    let rows=Math.ceil(acts.length/cols);
+    for(let i=0;i<acts.length;i++){
+      let col=i%cols, row=Math.floor(i/cols);
+      let nx=x0+20+col*((gw-40)/Math.max(1,cols-1));
+      let ny=y0+34+row*((gh-50)/Math.max(1,rows-1));
+      let a=acts[i];
+      circle(c,nx,ny,9,a>0?palette.mint:a<0?palette.rose:palette.muted);
+      txt(c,String(i+1),nx,ny+3,'#0b111c',8.5,'center');
+    }
+  };
+  let pad=12, colW=(w-3*pad)/2, topH=h*0.62, botH=h-topH-3*pad;
+  drawGroup('⚡ PUMP (10)', pad, pad, colW, topH, fr.aP, 5, palette.gold, !fr.useBal);
+  drawGroup('⚖️ BALANCE (12)', pad*2+colW, pad, colW, topH, fr.aB, 4, palette.mint, fr.useBal);
+  drawGroup(`🔀 GATE (4) → Active: ${fr.useBal?'BALANCE':'PUMP'}`, pad, pad*2+topH, w-2*pad, botH, fr.aG, 4, palette.purple, true);
+}
+
+function drawChart(){
+  let [c,w,h]=canvas('chart'),left=43,right=w-15,top=12,bot=h-28;
+  for(let v of [0,25,50,75,100]){let y=bot-(bot-top)*v/100;line(c,left,y,right,y,'#26394d');txt(c,v,left-8,y+4,'#9cb0c5',11,'right');}
+  if(!history.length) return;
+  let xmax=Math.max(30,history.at(-1).x);
+  for(let i=0;i<=4;i++){let x=left+(right-left)*i/4;txt(c,Math.round(xmax*i/4).toLocaleString(),x,h-9,'#9cb0c5',10,'center');}
+  for(let [key,color] of [['pSub','rgba(244,195,108,0.55)'],['bSub','rgba(87,219,196,0.45)'],['grHold',palette.rose],['bgoHold',palette.mint],['bgoFull',palette.purple]]){
+    c.beginPath();c.strokeStyle=color;c.lineWidth=key==='bgoFull'?2.4:1.7;
+    history.forEach((d,i)=>{let x=left+(right-left)*d.x/xmax,y=bot-(bot-top)*d[key]/100;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+    c.stroke();
+  }
+  txt(c,'total ganglion evals / team',right,h-9,'#9cb0c5',10,'right');
+}
+
+let prevDraw=0;
+function animate(now){
+  requestAnimationFrame(animate);
+  if(!active||now-prevDraw<25) return;
+  prevDraw=now;
+  let speed=Number($('speed').value), elapsed=(now-startTime)*speed/1000, rec=active.record, len=rec.frames.length;
+  let ix=Math.min(len-1,Math.floor(elapsed/.04)), ended=elapsed>=len*.04, wallHit=rec.steps<LIMIT_FULL;
+  if(elapsed>len*.04+1.3){loadReplay();return;}
+  if(ix!==lastFrame||ended){
+    let fr=rec.frames[Math.max(0,ix)];
+    drawScene(fr,Math.min(elapsed,len*.04),ended,wallHit);
+    drawGangliaNet(fr);
+    lastFrame=ix;
+    $('replayinfo').textContent=`${active.label} · ${active.k<4?'train':'held-out'} · peak ${Math.round(rec.peakH*100)}% · lock ${(rec.maxStreak*SUB*DT).toFixed(2)}s · ${rec.handoffs} switches`;
+    $('activeGanglion').textContent=fr.useBal?'⚖️ BALANCE':'⚡ PUMP';
+    $('activeGanglion').className='pill '+(fr.useBal?'bal':'pump');
+    $('force').textContent='Force '+fr.f.toFixed(1)+' N';
+  }
+}
+
+window.addEventListener('resize',()=>{lastFrame=-1;drawChart();});
+create();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
